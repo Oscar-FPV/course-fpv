@@ -1,0 +1,17 @@
+{
+  "name": "Course FPV",
+  "short_name": "Course FPV",
+  "description": "Entraînement et suivi de progression pour préparer une course de drone FPV.",
+  "id": "./",
+  "start_url": "./index.html#/jour",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#141b1f",
+  "theme_color": "#141b1f",
+  "lang": "fr",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
