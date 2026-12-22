@@ -91,20 +91,41 @@
     return { name: a[1], pct: b ? (s.xp - a[0]) / (b[0] - a[0]) * 100 : 100, next: b ? (b[0] - s.xp) + ' XP avant « ' + b[1] + ' »' : 'Rang maximal' };
   }
 
+  /* ---------------- vols dehors ajoutés ---------------- */
+  const exDots = d => { const l = S.extras(d); return l.length ? '<span class="dot plus k-out' + (l.every(x => x.done) ? ' done' : '') + '"></span>' : ''; };
+
+  function extraCard(x) {
+    const s = P.SESSIONS[x.id], today = S.today();
+    return '<section class="extra"><p class="sm mute">En plus du programme</p><h2>' + esc(s.h) + '</h2><p class="kind k-out">Dehors · ' + dur(S.minutes(x.id, x.date)) + '</p>' +
+      (x.done ? '<p>Vol noté.</p>' : '<p>' + esc(S.goal(x.id, x.date)) + '</p><p class="sm mute" style="margin-top:6px">À emporter : ' + esc(s.gear.join(', ')) + '</p><div class="acts" style="margin-top:12px">' +
+      (x.date < today ? '<button class="btn go" data-act="exlog" data-key="' + x.key + '">Noter ce vol</button>' : run ? '' : '<button class="btn go" data-act="exstart" data-key="' + x.key + '">' + (x.date === today ? 'Démarrer ce vol' : 'Voler maintenant') + '</button>') +
+      '<button class="btn ghost" data-act="extra" data-key="' + x.key + '">Changer la date ou retirer</button></div>') + '</section>';
+  }
+
+  function openExtra(key, date) {
+    const v = key ? S.get(key) : { date: date && date > S.today() ? date : S.today(), id: 'p' + S.phaseOf(Math.max(1, S.weekOf(S.today()))) + 'd5' };
+    if (!v) return;
+    open(key ? 'Modifier le vol dehors' : 'Ajouter un vol dehors', '<form class="f" data-form="extra" data-key="' + (key || '') + '" novalidate><p class="w mute">Il s’ajoute à ta semaine, sans toucher aux séances prévues.</p>' +
+      '<label class="w">Séance<select name="id">' + opts(P.OUTS.map(i => [i, P.SESSIONS[i].h + ' · ' + dur(S.minutes(i, v.date))]), v.id) + '</select></label>' +
+      '<label class="w">Date<input type="date" name="date" value="' + esc(v.date) + '"></label><p class="err w" role="alert"></p>' +
+      (key ? '<button class="btn go w">Enregistrer</button><button type="button" class="btn ghost bad w" data-act="del" data-key="' + key + '">Retirer ce vol</button>' :
+        (run ? '' : '<button type="button" class="btn go w" data-act="exnow">Démarrer maintenant</button>') + '<button class="btn w">Planifier à cette date</button><button type="button" class="btn ghost w" data-act="exdone">Déjà volé, je note</button>') + '</form>');
+  }
+
   /* ---------------- page du jour ---------------- */
   function viewDay(arg) {
     const today = S.today(), date = S.isDate(arg) ? arg : today, isToday = date === today;
     const w = S.weekOf(date), T = S.total(), s = S.stats(), rk = rankBar(s), left = S.diff(today, S.cfg('race'));
-    const sl = S.slot(date), mine = S.logs().filter(e => e.date === date), wk = S.week(w);
+    const sl = S.slot(date), mine = S.logs().filter(e => e.date === date), main = mine.some(e => !e.extra), exs = S.extras(date), wk = S.week(w);
     const ph = P.PHASES[S.phaseOf(Math.min(Math.max(w, 1), T))];
 
     let h = '<header class="osd"><div><div class="j">' + (left > 0 ? 'J−' + left : left === 0 ? 'Jour J' : 'Terminé') + '</div><div class="sm mute">' + (left > 0 ? 'avant la course' : 'course du ' + dShort(S.cfg('race'))) + '</div></div>' +
       '<div class="rk">' + rk.name + '<div class="sm mute" style="font-weight:400">' + rk.next + '</div></div>' + bar(rk.pct) + '</header>';
 
     h += '<nav class="strip" aria-label="Jours de la semaine">' + wk.days.map(d => {
-      const x = S.slot(d), dn = wk.doneSet.has(d);
-      return '<a href="#/jour' + (d === today ? '' : '/' + d) + '" class="' + (d === today ? 'today ' : '') + (d === date ? 'sel' : '') + '"' + (d === date ? ' aria-current="date"' : '') + ' aria-label="' + esc(dLong(d) + ', ' + x.h + (dn ? ', fait' : '')) + '">' +
-        fmt(d, { weekday: 'short' }).replace('.', '') + '<b>' + S.pd(d).getDate() + '</b><span class="dot k-' + x.t + (dn ? ' done' : '') + '"></span></a>';
+      const x = S.slot(d), dn = wk.doneSet.has(d), ex = exDots(d);
+      return '<a href="#/jour' + (d === today ? '' : '/' + d) + '" class="' + (d === today ? 'today ' : '') + (d === date ? 'sel' : '') + '"' + (d === date ? ' aria-current="date"' : '') + ' aria-label="' + esc(dLong(d) + ', ' + x.h + (dn ? ', fait' : '') + (ex ? ', vol dehors ajouté' : '')) + '">' +
+        fmt(d, { weekday: 'short' }).replace('.', '') + '<b>' + S.pd(d).getDate() + '</b><span class="dot k-' + x.t + (dn ? ' done' : '') + '"></span>' + ex + '</a>';
     }).join('') + '</nav>';
 
     const mins = S.minutes(sl.id, date, sl.short), st = S.steps(sl.id, date, sl.short);
@@ -121,10 +142,10 @@
     h += '<div class="goal"><b>Objectif</b>' + esc(S.goal(sl.id, date, sl.short)) + '</div>';
 
     if (run) h += '<div class="cta"><a class="btn go" href="#/seance">Reprendre la séance en cours</a></div>';
-    else if (st.length && date >= today && !(mine.length && isToday)) h += '<div class="cta"><button class="btn go" data-act="start" data-id="' + sl.id + '" data-date="' + date + '" data-short="' + (sl.short ? 1 : '') + '">' + (isToday ? 'Démarrer la séance' : 'Faire cette séance maintenant') + '</button></div>';
+    else if (st.length && date >= today && !(main && isToday)) h += '<div class="cta"><button class="btn go" data-act="start" data-id="' + sl.id + '" data-date="' + date + '" data-short="' + (sl.short ? 1 : '') + '">' + (isToday ? 'Démarrer la séance' : 'Faire cette séance maintenant') + '</button></div>';
     const canEdit = !S.locked(date) && w >= 1, hasShort = st.length && sl.id !== 'test' && !S.locked(date);
     h += '<div class="acts">' + (hasShort ? seg('len', sl.short ? '1' : '0', [['0', 'Complète'], ['1', 'Courte · ' + dur(S.minutes(sl.id, date, true))]]).replace('role="group"', 'role="group" aria-label="Durée" data-date="' + date + '"') : '') +
-      (canEdit ? '<button class="btn ghost" data-act="change" data-date="' + date + '">Déplacer ou remplacer</button>' : '') + '</div>';
+      (canEdit ? '<button class="btn ghost" data-act="change" data-date="' + date + '">Déplacer ou remplacer</button>' : '') + '<button class="btn ghost" data-act="extra" data-date="' + date + '">Ajouter un vol dehors</button></div>' + exs.map(extraCard).join('');
 
     if (st.length) {
       if (sl.gear) h += '<section><h2>À emporter</h2><ul class="gear" style="margin-top:8px">' + sl.gear.map(g => '<li>' + esc(g) + '</li>').join('') + '</ul><a class="link" href="#/materiel">Ouvrir la liste complète</a></section>';
@@ -166,8 +187,9 @@
       '<button class="btn" data-act="wk" data-v="' + (w - 1) + '" aria-label="Semaine précédente"' + (w < 2 ? ' disabled' : '') + '>‹</button><button class="btn" data-act="wk" data-v="' + (w + 1) + '" aria-label="Semaine suivante"' + (w >= T ? ' disabled' : '') + '>›</button></div>';
     h += '<div style="margin-top:8px">' + wk.days.map(d => {
       const x = S.slot(d), m = S.minutes(x.id, d, x.short), dn = wk.doneSet.has(d);
-      return '<a class="item' + (d === S.today() ? ' now' : '') + '" href="#/jour' + (d === S.today() ? '' : '/' + d) + '"><span class="d">' + fmt(d, { weekday: 'short' }) + '<b>' + S.pd(d).getDate() + '</b></span><span class="grow"><b>' + esc(x.h) + '</b><small><span class="k-' + x.t + '">' + P.TYPES[x.t] + '</span>' + (m ? ' · ' + dur(m) : '') + (x.short ? ' · courte' : '') + (x.changed ? ' · modifiée' : '') + '</small></span><span class="dot k-' + x.t + (dn ? ' done' : '') + '" role="img" aria-label="' + (dn ? 'Fait' : 'À faire') + '"></span></a>';
+      return '<a class="item' + (d === S.today() ? ' now' : '') + '" href="#/jour' + (d === S.today() ? '' : '/' + d) + '"><span class="d">' + fmt(d, { weekday: 'short' }) + '<b>' + S.pd(d).getDate() + '</b></span><span class="grow"><b>' + esc(x.h) + '</b><small><span class="k-' + x.t + '">' + P.TYPES[x.t] + '</span>' + (m ? ' · ' + dur(m) : '') + (x.short ? ' · courte' : '') + (x.changed ? ' · modifiée' : '') + '</small></span><span class="dot k-' + x.t + (dn ? ' done' : '') + '" role="img" aria-label="' + (dn ? 'Fait' : 'À faire') + '"></span></a>' + S.extras(d).map(e => '<a class="item sub" href="#/jour' + (d === S.today() ? '' : '/' + d) + '"><span class="d">+</span><span class="grow"><b>' + esc(P.SESSIONS[e.id].h) + '</b><small><span class="k-out">Dehors</span> · en plus du programme</small></span><span class="dot k-out' + (e.done ? ' done' : '') + '" role="img" aria-label="' + (e.done ? 'Fait' : 'À faire') + '"></span></a>').join('');
     }).join('') + '</div>';
+    h += '<button class="btn wide" style="margin-top:14px" data-act="extra" data-date="' + wk.days[0] + '">Ajouter un vol dehors</button>';
     if (wk.days.some(d => S.get('plan:' + d))) h += '<button class="link" data-act="unplan" data-w="' + w + '">Rétablir le programme d’origine de la semaine</button>';
     h += '</div><aside><section>' + defiBox(w) + '</section><section><h2>Les 4 phases</h2><dl class="time" style="margin-top:6px">' + P.PHASES.map(p => '<dt>' + p.n + '</dt><dd>' + p.g + '</dd>').join('') + '</dl></section></aside></div>';
     return h;
@@ -392,9 +414,9 @@
     } catch (e) { /* refusé : sans gravité */ }
   }
   function pause() { if (run && run.since) { run.el[run.i] += (Date.now() - run.since) / 1000; run.since = 0; } }
-  function start(id, date, short) {
+  function start(id, date, short, extra) {
     const n = S.steps(id, date, short).length;
-    run = { id: id, plan: date, date: S.today(), short: !!short, i: 0, since: Date.now(), el: Array(n).fill(0), ev: Array.from({ length: n }, () => []) };
+    run = { id: id, plan: date, date: S.today(), short: !!short, extra: extra || '', i: 0, since: Date.now(), el: Array(n).fill(0), ev: Array.from({ length: n }, () => []) };
     saveRun(); keepAwake(true); go('#/seance');
   }
   function toStep(i) { pause(); run.i = i; run.since = Date.now(); saveRun(); keepAwake(true); render(true); }
@@ -433,7 +455,7 @@
     // Un minuteur oublié ne doit pas gonfler la durée ; des étapes passées à la main non plus la réduire à zéro.
     const real = Math.round(st.reduce((a, s, i) => a + Math.min(run.el[i], s.min * 120), 0) / 60), planned = st.reduce((a, s) => a + s.min, 0);
     const ses = P.SESSIONS[run.id];
-    openLog({ date: run.date, type: ses.t, h: ses.h, min: real >= 5 ? real : planned, best: q.best, best3: q.best3, run: q.laps ? q.run : '', crash: q.counted ? q.crash : '', heats: q.heats, heatsOk: q.heatsOk, fromRun: true });
+    openLog({ date: run.date, type: ses.t, h: ses.h, min: real >= 5 ? real : planned, best: q.best, best3: q.best3, run: q.laps ? q.run : '', crash: q.counted ? q.crash : '', heats: q.heats, heatsOk: q.heatsOk, extra: run.extra || '', fromRun: true });
   }
 
   /* ---------------- fenêtre et bilan ---------------- */
@@ -468,12 +490,12 @@
       best && best3 && best3 < best * 3 - .02 ? 'Trois tours ne peuvent pas être plus rapides que trois fois ton meilleur tour. Vérifie les deux temps.' : '';
     if (err) { f.querySelector('.err').textContent = err; return; }
     const e = draft, key = e.key || 'log:' + S.uid(), old = e.key ? S.get(e.key) : null;
-    const v = { date: d.date, at: old ? old.at : new Date().toISOString(), type: d.type, h: e.h && d.type === e.type ? e.h : '', min: n('min') || 0, circ: d.circ.trim(), best: best || '', best3: best3 || '', run: n('run'), crash: n('crash'), heats: e.heats || 0, heatsOk: e.heatsOk || 0, feel: d.feel || '', stress: d.stress || '', note: d.note.trim() };
+    const v = { date: d.date, at: old ? old.at : new Date().toISOString(), type: d.type, h: e.h && d.type === e.type ? e.h : '', min: n('min') || 0, circ: d.circ.trim(), best: best || '', best3: best3 || '', run: n('run'), crash: n('crash'), heats: e.heats || 0, heatsOk: e.heatsOk || 0, feel: d.feel || '', stress: d.stress || '', extra: e.extra || '', note: d.note.trim() };
     const wasRun = e.fromRun;
     close();
     if (wasRun) { run = null; saveRun(); }
     const first = !old;
-    reward(() => { S.set(key, v); S.checkQuests(v.date); if (old && old.date !== v.date) S.checkQuests(old.date); }, first ? 'Séance enregistrée' : 'Séance modifiée', first ? S.logXP(v) : 0);
+    reward(() => { S.set(key, v); const x = v.extra && S.get(v.extra); if (x && x.date !== v.date) S.set(v.extra, Object.assign({}, x, { date: v.date })); S.checkQuests(v.date); if (old && old.date !== v.date) S.checkQuests(old.date); }, first ? 'Séance enregistrée' : 'Séance modifiée', first ? S.logXP(v) : 0);
     if (wasRun) { keepSheet = true; go('#/jour'); } else render();
   }
 
@@ -541,6 +563,11 @@
     unplan: (b, d) => { S.week(+d.w).days.forEach(x => S.set('plan:' + x, null)); render(); toast('Programme d’origine rétabli'); },
     wk: (b, d) => { ui.week = +d.v; const y = scrollY; render(); scrollTo(0, y); },
     log: (b, d) => openLog({ date: d.date || S.today(), type: LOGTYPES.some(t => t[0] === d.t) ? d.t : 'sim', min: d.m || 60 }),
+    extra: (b, d) => openExtra(d.key, d.date),
+    exnow: b => { const id = b.form.elements.id.value; close(); start(id, S.today(), false, 'x'); },
+    exdone: b => { const id = b.form.elements.id.value, t = b.form.date.value; openLog({ date: S.isDate(t) && t <= S.today() ? t : S.today(), type: 'out', h: P.SESSIONS[id].h, min: S.minutes(id, S.today()), extra: 'x' }); },
+    exstart: (b, d) => { const x = S.get(d.key); if (x) start(x.id, S.today(), false, d.key); },
+    exlog: (b, d) => { const x = S.get(d.key); if (x) openLog({ date: x.date, type: 'out', h: P.SESSIONS[x.id].h, min: S.minutes(x.id, x.date), extra: d.key }); },
     edit: (b, d) => openLog(Object.assign({}, S.get(d.key), { key: d.key })),
     del: (b, d) => { if (!sure(b, 'Appuie encore pour supprimer')) return; const v = S.get(d.key); S.set(d.key, null); if (d.key.startsWith('log:')) S.checkQuests(v.date); close(); render(); toast('Supprimé'); },
     fiche: (b, d) => { openFiche(d.id); },
@@ -600,6 +627,11 @@
     ev.preventDefault();
     const f = ev.target, k = f.dataset.form;
     if (k === 'log') return saveLog(f);
+    if (k === 'extra') {
+      const id = f.elements.id.value, date = f.date.value;
+      if (!S.isDate(date) || date < S.today()) { f.querySelector('.err').textContent = 'Choisis aujourd’hui ou une date à venir. Pour un vol passé, note-le directement.'; return; }
+      S.set(f.dataset.key || 'extra:' + S.uid(), { id: id, date: date }); close(); render(); toast('Vol dehors prévu ' + (date === S.today() ? 'aujourd’hui' : 'le ' + dShort(date))); return;
+    }
     if (k === 'lap') {
       const t = parseT(f.t.value);
       if (!t) { $('#lap-err').textContent = 'Écris le temps comme 54,98 ou 1:02,30.'; return; }

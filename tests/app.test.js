@@ -112,3 +112,16 @@ test('synchro : deux appareils partagent leurs séances par le gist', async () =
   assert.equal(b.S.logs().length, 2);
   assert.ok(!JSON.stringify(files).includes('"token"'));
 });
+
+test('vol dehors ajouté : ne valide pas la séance du jour, compte pour la porte et l’XP', () => {
+  const { S, P } = load();
+  for (const id of P.OUTS) assert.equal(P.SESSIONS[id].t, 'out');
+  S.set('extra:a', { id: 'outfree', date: '2026-12-23' });
+  assert.equal(S.extras('2026-12-23')[0].done, false);
+  log(S, 'v', { date: '2026-12-23', type: 'out', extra: 'extra:a' });
+  assert.equal(S.extras('2026-12-23')[0].done, true);
+  assert.equal(S.slot('2026-12-23').id, 'rest');
+  assert.equal(S.week(1).doneSet.has('2026-12-23'), false);
+  assert.equal(S.week(1).done, 1);
+  assert.equal(S.stats().out, 1);
+});

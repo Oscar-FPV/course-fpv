@@ -377,6 +377,17 @@ const Program = (function () {
         S('Manches comptées', 20, 10, ['3 tours, un seul essai.'], { cnt: 'heats' })
       ]
     },
+    outfree: {
+      t: 'out', h: 'Vol libre dehors',
+      why: 'Une éclaircie se saisit : voler en vrai compte, même sans portes.',
+      goal: 'Voler proprement et ramener le drone entier.',
+      gear: ['Batteries chargées', 'Hélices de rechange', 'Outils'],
+      steps: [
+        S('Contrôles', 8, 5, ['Hélices serrées, antennes en place, failsafe testé.', 'Zone dégagée et un observateur à côté de toi.']),
+        S('Vol libre', 30, 15, ['Première batterie tranquille, puis à ton envie.', 'Avec des portes ou des repères, compte tes tours propres.'], { cnt: 'laps', tip: 'Pose-toi dès que la tension chute.' }),
+        S('Rangement', 7, 5, ['Contrôle bras, vis et hélices.', 'Batteries remises en stockage en rentrant.'])
+      ]
+    },
     free: {
       t: 'sim', h: 'Freestyle plaisir',
       why: 'Voler pour le plaisir entretient la main et l’envie.',
@@ -425,6 +436,9 @@ const Program = (function () {
   };
 
   const WEEK = [0, 1, 2, 3].map(p => [0, 1, 2, 3, 4, 5, 6].map(d => SESSIONS['p' + p + 'd' + d] ? 'p' + p + 'd' + d : 'rest'));
+
+  /* Séances proposées pour un vol dehors ajouté en plus du programme. */
+  const OUTS = ['outfree', 'p0d5', 'p1d5', 'p2d5', 'p3d5'];
 
   const DEFIS = [
     'Fixer tes rates et ton angle de caméra, identiques sur le simu et le drone',
@@ -581,5 +595,5 @@ const Program = (function () {
     ['Après', 'Une chose réussie, une chose à corriger. Puis on passe à la suite.']
   ];
 
-  return { START, PHASES, TYPES, SESSIONS, WEEK, DEFIS, QUESTS, RANKS, BADGES, SHEETS, CHECK, RITUAL };
+  return { START, PHASES, TYPES, SESSIONS, WEEK, OUTS, DEFIS, QUESTS, RANKS, BADGES, SHEETS, CHECK, RITUAL };
 })();

@@ -87,6 +87,10 @@ body.running #nav{display:none}
 .strip a.today{border-color:var(--acc)}
 .strip a.sel{background:var(--raise)}
 .dot{width:10px;height:10px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center}
+.strip a{position:relative}
+.dot.plus{position:absolute;right:4px;top:6px;width:9px;height:9px}
+.extra{padding:16px;background:var(--pan);border-radius:6px}
+.item.sub{padding-left:18px}
 .dot.done{background:currentColor}
 .k-sim{color:var(--sim)}.k-out{color:var(--out)}.k-rest{color:var(--rest)}.k-prep{color:var(--prep)}.k-test,.k-race{color:var(--race)}
 

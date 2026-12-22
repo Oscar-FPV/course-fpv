@@ -1,6 +1,6 @@
 /* Hors ligne : réponse immédiate depuis le cache, mise à jour en arrière-plan.
    Après une modification de fichier, incrémenter CACHE. */
-const CACHE = 'fpv-v1';
+const CACHE = 'fpv-v2';
 const ASSETS = ['./', './index.html', './styles.css', './js/program.js', './js/store.js', './js/sync.js', './js/app.js',
   './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
   './fonts/b612-latin-400-normal.woff2', './fonts/b612-latin-700-normal.woff2'];

@@ -11,6 +11,8 @@ Aucun serveur, aucune dépendance.
   et compteurs, les quêtes du jour et le défi de la semaine.
 - **Programme** : la carte des portes et le détail de chaque semaine. Chaque séance
   peut être déplacée, remplacée ou raccourcie depuis sa page.
+- **Vol dehors en plus** : depuis Aujourd'hui ou Programme, un vol extérieur s'ajoute
+  à n'importe quelle date sans modifier les séances prévues.
 - **Progrès** : XP, rangs, badges, courbe des chronos, volume.
 - **Journal** : toutes les séances, filtrables, modifiables, exportables en CSV.
 - **Fiches** : figures et méthodes, avec schémas.

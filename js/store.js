@@ -3,7 +3,7 @@
    Fusion : pour chaque clé, la modification la plus récente gagne.
 
    Clés : cfg:*  defi:wN  quest:DATE:id  plan:DATE  log:ID  drone:ID  batt:ID
-          rep:ID  heat:ID  chk:liste:i */
+          rep:ID  heat:ID  extra:ID  chk:liste:i */
 
 const Store = (function () {
   'use strict';
@@ -27,11 +27,11 @@ const Store = (function () {
     if (!/^[\w:.-]+$/.test(k)) return false;
     if (!it || typeof it !== 'object' || !Number.isFinite(it.u) || !('v' in it)) return false;
     if (it.v === null) return true;
-    if (/^(log|drone|batt|rep|heat|plan):/.test(k) && (typeof it.v !== 'object' || Array.isArray(it.v))) return false;
-    if (/^(log|rep|heat):/.test(k) && !isDate(it.v.date)) return false;
+    if (/^(log|drone|batt|rep|heat|plan|extra):/.test(k) && (typeof it.v !== 'object' || Array.isArray(it.v))) return false;
+    if (/^(log|rep|heat|extra):/.test(k) && !isDate(it.v.date)) return false;
     if (k.startsWith('log:') && !Object.hasOwn(Program.TYPES, it.v.type)) return false;
     if (/^(drone|batt|rep|heat):/.test(k) && typeof it.v.name !== 'string') return false;
-    if (k.startsWith('plan:') && !Object.hasOwn(Program.SESSIONS, it.v.id)) return false;
+    if (/^(plan|extra):/.test(k) && !Object.hasOwn(Program.SESSIONS, it.v.id)) return false;
     if (k === 'cfg:race' && (!isDate(it.v) || it.v <= Program.START)) return false;
     return true;
   }
@@ -159,13 +159,20 @@ const Store = (function () {
 
   const minutes = (id, date, short) => steps(id, date, short).reduce((a, s) => a + s.min, 0);
 
+  /* Vols dehors ajoutés en plus du programme. Le journal les relie par log.extra
+     (clé du vol, ou 'x' s'il n'était pas planifié) : ils ne valident pas la séance du jour. */
+  function extras(date) {
+    const L = list('log');
+    return list('extra').filter(x => !date || x.date === date).map(x => Object.assign(x, { done: L.some(e => e.extra === x.key) }));
+  }
+
   /* Une semaine est franchie avec 4 jours d'entraînement, ou tous ceux prévus s'il y en a moins. */
   function week(w) {
     const st = weekStart(w), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(st, i));
-    const done = new Set(list('log').map(e => e.date));
+    const L = list('log'), done = new Set(L.map(e => e.date)), main = new Set(L.filter(e => !e.extra).map(e => e.date));
     const planned = days.filter(d => slot(d).t !== 'rest').length;
     const n = days.filter(d => done.has(d)).length, need = Math.max(1, Math.min(4, planned));
-    return { w: w, days: days, planned: planned, done: n, need: need, passed: n >= need, doneSet: done };
+    return { w: w, days: days, planned: planned, done: n, need: need, passed: n >= need, doneSet: main };
   }
 
   /* ---------------- quêtes ---------------- */
@@ -259,7 +266,7 @@ const Store = (function () {
 
   load();
   return Object.assign(self, { pd, ymd, addDays, diff, today, isDate, persist, mergeWith, applyState, clean, get, set, list, uid, cfg, logs, reset,
-    weekOf, total, weekStart, dow, phaseOf, defiOf, baseSlot, locked, slot, setPlan, swap, steps, goal, minutes, week,
+    weekOf, total, weekStart, dow, phaseOf, defiOf, baseSlot, locked, slot, setPlan, swap, steps, goal, minutes, week, extras,
     quests, checkQuests, logXP, stats, summarize, circKey,
     exportJSON: pretty => JSON.stringify(self.state, null, pretty ? 2 : 0) });
 })();
